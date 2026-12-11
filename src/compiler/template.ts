@@ -615,6 +615,24 @@ function localizeReactiveBlockRenderers(
 export interface ClientTemplateReactivityPlan {
   reactiveNames: Set<string>;
   blockRenderers: ReactiveBlockRenderer[];
+  hasLocalEvents: boolean;
+}
+
+function templateHasLocalClientEvents(
+  template: string,
+  topLevelScopeNames: Set<string>,
+  actionNames?: Set<string>,
+): boolean {
+  if (topLevelScopeNames.size === 0) return false;
+  const eventAttrRegex = /\bon([A-Za-z]+)\s*=\s*\{([^{}]+)\}/g;
+  for (const match of template.matchAll(eventAttrRegex)) {
+    const expr = (match[2] ?? '').trim();
+    if (!expr) continue;
+    const calleeMatch = expr.match(/^([A-Za-z_$][\w$]*)/);
+    if (calleeMatch && actionNames?.has(calleeMatch[1])) continue;
+    if (isLocalClientExpression(expr, topLevelScopeNames)) return true;
+  }
+  return false;
 }
 
 interface TemplateLocalScope {
@@ -662,7 +680,8 @@ export function compileTemplate(
     ? []
     : options.internalReactiveBlocks
       ?? collectReactiveBlockRenderers(template, liveReactiveNames, topLevelScopeNames, topLevelMutableNames, componentNames, actionNames, rpcNameMap, options);
-  const needsReactiveRuntime = hasBindDirectives || hasReactiveTemplateReads || blockRenderers.length > 0;
+  const hasLocalEvents = templateHasLocalClientEvents(template, topLevelScopeNames, actionNames);
+  const needsReactiveRuntime = hasBindDirectives || hasReactiveTemplateReads || blockRenderers.length > 0 || hasLocalEvents;
   const blockRendererByStartLine = new Map(blockRenderers.map((renderer) => [renderer.startLine, renderer]));
   const blockRendererByEndLine = new Map(blockRenderers.map((renderer) => [renderer.endLine, renderer]));
   const emitCall = options.emitCall;
@@ -1036,7 +1055,8 @@ export function analyzeClientTemplateReactivity(
     rpcNameMap,
     { ...options, clientScriptBody },
   );
-  return { reactiveNames, blockRenderers };
+  const hasLocalEvents = templateHasLocalClientEvents(template, topLevelScopeNames, actionNames);
+  return { reactiveNames, blockRenderers, hasLocalEvents };
 }
 
 export function buildClientTemplateRenderersExpression(blockRenderers: ClientTemplateReactivityPlan['blockRenderers']): string | undefined {

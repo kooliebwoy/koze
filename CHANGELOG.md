@@ -1,6 +1,6 @@
 # koze
 
-## Unreleased
+## 0.0.4
 
 ### Breaking Changes
 
@@ -23,15 +23,21 @@
 - Removed the `koze({ api: ... })` Vite option. API routes now always use the
   compiler-owned `src/routes/api/` to `/api` convention; non-standard HTTP
   routing belongs in the application Worker.
+- Removed the built-in CLI and scaffolder. Use the Vite integration with an
+  application-owned Worker entrypoint.
 
 ### Added
 
 - Added a Cloudflare Vitest integration suite proving Koze SSR, a native
   application-exported Durable Object, native DO RPC, and an application-owned
   Queue and Scheduled handler inside `workerd`.
-- New scaffolds use peer `koze()` and `cloudflare()` plugins, an
-  application-owned Worker entrypoint, explicit Wrangler configuration, and
-  declarative Durable Object class `exports`.
+### Fixes
+
+- Isolate request context across concurrent RPC calls.
+- Mount client behavior for local event handlers in templates with no reactive
+  values. Preserve component-scoped action and app-shell handler behavior.
+
+Earlier entries below are from the monorepo history.
 
 ## 0.0.41
 

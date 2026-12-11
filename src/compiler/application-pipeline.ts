@@ -659,6 +659,7 @@ function transformLeadingScriptForClient(
 	actionAliases: AugmentedActionAlias[] = [],
 	extraScopeNames?: Iterable<string>,
 	ownerId?: string,
+	hasLocalEvents?: boolean,
 ): string {
 	// 1. Rewrite the script body for the browser:
 	//    - init-await declarations: initializer swapped for hydrate read
@@ -753,7 +754,8 @@ function transformLeadingScriptForClient(
 	const needsReactiveRuntime =
 		hadReactiveSyntax ||
 		reactiveNameList.length > 0 ||
-		!!blockRenderersExpr;
+		!!blockRenderersExpr ||
+		!!hasLocalEvents;
 	const mountSource = out;
 	if (needsReactiveRuntime) {
 		out = transformReactiveClientScript(out, {
@@ -1514,6 +1516,7 @@ export function extractClientFragments(
 		actionAliases,
 		extraScopeNames,
 		hash,
+		reactivePlan.hasLocalEvents,
 	);
 	const handlerRegistry = new CompilerClientRouteRegistry(hash);
 	preRegisterHandlers(templateTail, handlerRegistry, serverActionCallees);
